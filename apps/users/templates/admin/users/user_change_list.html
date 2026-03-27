@@ -1,0 +1,18 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools %}
+    <div style="background: #fff; padding: 8px 15px; border-radius: 4px; margin-bottom: 15px; border: 1px solid #ddd; display: flex; gap: 15px; width: max-content; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="color: #555; font-size: 13px;">Umumiy:</span>
+            <span style="font-size: 14px; font-weight: bold; color: #2c3e50;">{{ total_users }}</span>
+        </div>
+        <div style="width: 1px; height: 16px; background: #ddd;"></div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <span style="color: #555; font-size: 13px;">Bugun:</span>
+            <span style="font-size: 14px; font-weight: bold; color: #27ae60;">+{{ today_users }}</span>
+        </div>
+    </div>
+
+    {{ block.super }}
+{% endblock %}

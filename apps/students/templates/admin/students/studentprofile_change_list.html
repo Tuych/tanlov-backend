@@ -1,0 +1,17 @@
+{% extends "admin/change_list.html" %}
+
+{% block content %}
+    <div style="display: flex; gap: 15px; margin-bottom: 15px;">
+        <div style="background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px; padding: 12px 20px; min-width: 180px;">
+            <span style="display: block; color: #6c757d; font-size: 11px; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px; margin-bottom: 4px;">Umumiy Talabalar</span>
+            <span style="display: block; color: #212529; font-size: 20px; font-weight: 600;">{{ total_students }}</span>
+        </div>
+
+        <div style="background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 6px; padding: 12px 20px; min-width: 180px;">
+            <span style="display: block; color: #6c757d; font-size: 11px; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px; margin-bottom: 4px;">Bugun qo'shildi</span>
+            <span style="display: block; color: #198754; font-size: 20px; font-weight: 600;">+{{ today_students }}</span>
+        </div>
+    </div>
+
+    {{ block.super }}
+{% endblock %}
