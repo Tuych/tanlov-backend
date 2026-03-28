@@ -1,0 +1,93 @@
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: tanlov_db
+    restart: always
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    networks:
+      - tanlov_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: tanlov_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - tanlov_network
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.6
+    container_name: tanlov_meili
+    restart: always
+    environment:
+      - MEILI_MASTER_KEY=${MEILISEARCH_MASTER_KEY}
+      - MEILI_ENV=production
+    ports:
+      - "7700:7700"
+    volumes:
+      - meili_data:/meili_data
+    networks:
+      - tanlov_network
+
+  api:
+    build: .
+    container_name: tanlov_api
+    restart: always
+    command: >
+      sh -c " python manage.py collectstatic --noinput &&
+              python manage.py migrate &&
+             gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3"
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+      - meilisearch
+    networks:
+      - tanlov_network
+
+  celery_worker:
+    build: .
+    container_name: tanlov_celery_worker
+    restart: always
+    command: celery -A config worker -l info
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+    networks:
+      - tanlov_network
+
+  celery_beat:
+    build: .
+    container_name: tanlov_celery_beat
+    restart: always
+    command: celery -A config beat -l info
+    env_file:
+      - .env
+    depends_on:
+      - db
+      - redis
+    networks:
+      - tanlov_network
+
+volumes:
+  postgres_data:
+  redis_data:
+  meili_data:
+
+networks:
+  tanlov_network:
+    driver: bridge

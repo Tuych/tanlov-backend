@@ -236,7 +236,7 @@ STORAGES = {
             "region_name": "us-east-1",
             "addressing_style": "path",
             "signature_version": "s3v4",
-            "custom_domain": os.getenv("R2_PUBLIC_DOMAIN").replace("https://", ""),
+            "custom_domain": os.getenv("R2_PUBLIC_DOMAIN", "").replace("https://", ""),
             "file_overwrite": False,
             "object_parameters": {
                 "CacheControl": "max-age=86400",
