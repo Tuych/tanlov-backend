@@ -152,6 +152,9 @@ CSRF_TRUSTED_ORIGINS = os.getenv(
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_ALL_ORIGINS = False
 
+# Cookie xavfsizligi va Subdomenlar uchun ruxsat
+SESSION_COOKIE_DOMAIN = ".tanlov.app"  # Barcha subdomenlar (api, www) o'qiy olishi uchun muhim
+CSRF_COOKIE_DOMAIN = ".tanlov.app"     # Barcha subdomenlar uchun muhim
 # Cookie xavfsizligi
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
@@ -266,3 +269,7 @@ USE_I18N = True
 USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "users.User"
+
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
