@@ -107,7 +107,7 @@ class Course(TimeStampedModel, WithContactInfo):
         upload_to="courses/videos/",
         null=True,
         blank=True,
-        help_text="Qisqa tanishtiruv videosi(Max 100 mb)",
+        help_text="Qisqa tanishtiruv videosi(Max 150 mb)",
         validators=[
             FileSizeValidator(150),
             FileExtensionValidator([".mp4", ".mov", ".avi"]),

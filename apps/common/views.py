@@ -29,6 +29,8 @@ class RegionDistrictListView(APIView):
     Kurs qo'shish formasidagi Selectlar uchun.
     """
 
+    permission_classes = [AllowAny]
+
     def get(self, request):
         regions = Region.objects.prefetch_related("district_set").all()
         data = []
