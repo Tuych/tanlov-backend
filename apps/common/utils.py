@@ -84,7 +84,7 @@ def validate_r2_video_deep_check(file_key):
             client.delete_object(Bucket=bucket_name, Key=file_key)
             raise ValidationError("Video fayl juda kichik yoki bo'sh.")
 
-        max_size = 150 * 1024 * 1024  # 100 MB
+        max_size = 150 * 1024 * 1024  # 150 MB
         if file_size > max_size:
             client.delete_object(Bucket=bucket_name, Key=file_key)
             raise ValidationError(

@@ -24,7 +24,7 @@ app.conf.beat_schedule = {
     # 1. YANGI: Ko'rishlar sonini har 5 daqiqada DB ga yozish [cite: 882, 883]
     "sync-course-views-every-5-mins": {
         "task": "apps.courses.tasks.sync_redis_views_to_db_task",
-        "schedule": crontab(minute="*"),  # Har 5 daqiqada
+        "schedule": crontab(minute="*/5"),  # Har 5 daqiqada
     },
     # 2-OPTIMIZATSIYA: Eskirgan kodlarni tozalash
     "clean-expired-invites-every-night": {

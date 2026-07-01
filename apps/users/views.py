@@ -191,8 +191,8 @@ class LogoutView(APIView):
         response = Response(
             {"detail": "Muvaffaqiyatli chiqildi."}, status=status.HTTP_200_OK
         )
-        response.delete_cookie("access_token")
-        response.delete_cookie("refresh_token")
+        response.delete_cookie("access_token", domain=".tanlov.app")
+        response.delete_cookie("refresh_token", domain=".tanlov.app")
         return response
 
 
@@ -248,6 +248,6 @@ class CookieTokenRefreshView(APIView):
         except Exception as e:
             print(f"Refresh Error: {e}")
             response = Response({"detail": "Token yaroqsiz, qayta kiring."}, status=401)
-            response.delete_cookie("access_token", samesite="Lax")
-            response.delete_cookie("refresh_token", samesite="Lax")
+            response.delete_cookie("access_token", domain=".tanlov.app")
+            response.delete_cookie("refresh_token", domain=".tanlov.app")
             return response

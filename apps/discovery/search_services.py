@@ -47,11 +47,10 @@ class MeiliSearchService:
 
     @staticmethod
     def flatten_course(course: Course) -> dict:
-        base_url = "http://127.0.0.1:8000"
-
+    
         def get_full_url(file_field):
             if file_field and hasattr(file_field, "url"):
-                return f"{base_url}{file_field.url}"
+                return file_field.url
             return None
 
         user = course.author

@@ -14,6 +14,7 @@ def set_token_cookies(response: Response, access_token: str, refresh_token: str)
         httponly=True,
         samesite="Lax",
         secure=is_secure,
+        domain=".tanlov.app",
         max_age=cookie_max_age,
     )
 
@@ -24,6 +25,7 @@ def set_token_cookies(response: Response, access_token: str, refresh_token: str)
         httponly=True,
         samesite="Lax",
         secure=is_secure,
+        domain=".tanlov.app",
         max_age=cookie_max_age,
     )
     return response
