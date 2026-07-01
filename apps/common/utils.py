@@ -84,11 +84,11 @@ def validate_r2_video_deep_check(file_key):
             client.delete_object(Bucket=bucket_name, Key=file_key)
             raise ValidationError("Video fayl juda kichik yoki bo'sh.")
 
-        max_size = 100 * 1024 * 1024  # 100 MB
+        max_size = 150 * 1024 * 1024  # 100 MB
         if file_size > max_size:
             client.delete_object(Bucket=bucket_name, Key=file_key)
             raise ValidationError(
-                f"Video hajmi 100 MB dan oshmasligi kerak. Sizning faylingiz: {file_size / (1024 * 1024):.2f} MB"
+                f"Video hajmi 150 MB dan oshmasligi kerak. Sizning faylingiz: {file_size / (1024 * 1024):.2f} MB"
             )
 
         # Faylning faqat 0 dan 64 gacha bo'lgan baytlarini tortib olamiz

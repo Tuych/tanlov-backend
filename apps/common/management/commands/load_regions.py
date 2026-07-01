@@ -1,3 +1,4 @@
+# backend_api/apps/common/management/commands/load_regions.py
 import json
 from django.core.management.base import BaseCommand
 from django.db import transaction

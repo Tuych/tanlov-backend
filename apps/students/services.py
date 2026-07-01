@@ -11,6 +11,7 @@ class StudentService:
                 profile.avatar.delete(save=False)
                 profile.avatar = None
 
+
             user_data = validated_data.pop("user", {})
             full_name = user_data.get("full_name") or validated_data.get("full_name")
             email = user_data.get("email") or validated_data.get("email")
@@ -64,3 +65,4 @@ class StudentService:
 
             profile.save()
             return profile
+        

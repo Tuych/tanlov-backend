@@ -107,7 +107,7 @@ class CenterTeacher(TimeStampedModel):
 
 
 class CenterInviteCode(models.Model):
-    """
+    """ 
     O'qituvchini markazga qo'shish uchun vaqtinchalik tasdiqlash kodi
     """
 

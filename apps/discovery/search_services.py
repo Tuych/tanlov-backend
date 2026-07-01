@@ -77,7 +77,7 @@ class MeiliSearchService:
             "districts": districts,
             "tags": tags,
             "status": course.status,
-            "created_at": course.created_at.timestamp(),
+            "created_at": int(course.created_at.timestamp() * 1000),
             "image": get_full_url(course.image),  # Asosiy rasm
             "video": (
                 get_full_url(course.video) if hasattr(course, "video") else None

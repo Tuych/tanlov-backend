@@ -1,0 +1,38 @@
+name: Deploy Tanlov Backend
+
+on:
+  push:
+    branches:
+      - main  # Kod qaysi branchga push bo'lganda avtomat ishga tushishi (masalan: main yoki master)
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Deploy to DigitalOcean via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            cd /var/www/tanlov
+            
+            # 1. GitHub'dan eng so'nggi kodni tortish
+            git pull origin main
+            
+            # 2. Docker konteynerlarni xavfsiz va to'xtovsiz (Zero-downtime) qayta qurish
+            docker compose up -d --build
+            
+            # 3. Ma'lumotlar bazasi migratsiyalarini yuritish
+            docker compose exec -T api python manage.py migrate
+            
+            # 4. Static fayllarni yig'ish
+            docker compose exec -T api python manage.py collectstatic --noinput
+            
+            # 5. Konteynerlar keshini tozalash (eski keraksiz imijlarni o'chirish va diskni tejash)
+            docker image prune -f

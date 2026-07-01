@@ -127,11 +127,6 @@ class ComplaintAdmin(admin.ModelAdmin):
             return f"/center/{user.center_profile.id}"
         return None
 
-    def has_delete_permission(self, request, obj=None):
-        if obj and obj.status == "pending":
-            return False
-        return super().has_delete_permission(request, obj)
-
     fieldsets = (
         ("Shikoyat tafsilotlari", {"fields": ("sender", "contact_info", "created_at")}),
         ("Shikoyat obyekti", {"fields": ("reported_user", "reported_course", "text")}),

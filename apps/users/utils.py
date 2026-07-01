@@ -23,7 +23,7 @@ def set_token_cookies(response: Response, access_token: str, refresh_token: str)
         value=refresh_token,
         httponly=True,
         samesite="Lax",
-        secure=False,
+        secure=is_secure,
         max_age=cookie_max_age,
     )
     return response

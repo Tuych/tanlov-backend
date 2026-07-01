@@ -1,3 +1,4 @@
+# backend_api/apps/discovery/management/commands/sync_meili.py
 from django.core.management.base import BaseCommand
 from apps.courses.models import Course
 from apps.discovery.search_services import MeiliSearchService
