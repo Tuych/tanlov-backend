@@ -51,7 +51,7 @@ class StudentRegisterView(APIView):
 class TeacherRegisterView(APIView):
     """
     O'qituvchilarni ro'yxatdan o'tkazish (1-qadam).
-    Email, Ism, Telefon va Mutaxassislik (Title) so'raladi.
+    Email, Ism va Mutaxassislik (Title) so'raladi.
     """
 
     permission_classes = [AllowAny]
@@ -68,7 +68,6 @@ class TeacherRegisterView(APIView):
         full_name = serializer.validated_data["full_name"]
 
         extra_data = {
-            "phone": serializer.validated_data["phone"],
             "title": serializer.validated_data["title"],
         }
 
@@ -86,7 +85,7 @@ class TeacherRegisterView(APIView):
 class CenterRegisterView(APIView):
     """
     O'quv markazlarini ro'yxatdan o'tkazish (1-qadam).
-    Email, Markaz nomi, Turi, Telefon va Manzil so'raladi.
+    Email, Markaz nomi, Turi va Telefon so'raladi.
     """
 
     permission_classes = [AllowAny]
@@ -106,7 +105,6 @@ class CenterRegisterView(APIView):
         extra_data = {
             "phone": serializer.validated_data["phone"],
             "center_type": serializer.validated_data["center_type"],
-            "address": serializer.validated_data["address"],
         }
 
         result = AuthService.initiate_registration(

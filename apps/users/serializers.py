@@ -69,8 +69,6 @@ class TeacherRegisterSerializer(serializers.Serializer):
         ],
     )
 
-    phone = serializers.CharField(help_text="Format: +998901234567")
-
     def validate_email(self, value):
         """Email bazada band emasligini qat'iy tekshirish."""
         value = value.lower().strip()
@@ -80,28 +78,6 @@ class TeacherRegisterSerializer(serializers.Serializer):
                 "Backend tekshiruvi: Bu email manzili allaqachon band."
             )
         return value
-
-    def validate_phone(self, value):
-        """
-        1. Formatlash (Barcha probel, chiziqchalarni olib tashlab +998 qilish)
-        2. Validatsiya (O'zbekiston raqamimi yoki yo'q?)
-        3. Unikal ekanligini tekshirish
-        """
-        normalized = ContactNormalizer.normalize_phone(value)
-
-        if not normalized:
-            raise serializers.ValidationError(
-                "Backend tekshiruvi: Telefon raqam kiritilishi shart."
-            )
-
-        ContactValidator.phone(normalized)
-
-        if User.objects.filter(phone=normalized).exists():
-            raise serializers.ValidationError(
-                "Backend tekshiruvi: Ushbu telefon raqam boshqa foydalanuvchi tomonidan band qilingan. Iltimos, boshqa raqam kiriting."
-            )
-
-        return normalized
 
 
 class CenterRegisterSerializer(serializers.Serializer):
@@ -123,17 +99,6 @@ class CenterRegisterSerializer(serializers.Serializer):
         help_text="education_center, private_school, university",
     )
     phone = serializers.CharField(max_length=20, help_text="+998901234567")
-    address = serializers.CharField(
-        max_length=500,
-        label="Manzil",
-        validators=[
-            validate_no_html,
-            MaxLengthValidator(
-                500,
-                message="Backend tekshiruvi: Manzil 500 ta belgidan oshmasligi kerak.",
-            ),
-        ],
-    )
 
     def validate_email(self, value):
         """Email bazada band emasligini tekshirish."""

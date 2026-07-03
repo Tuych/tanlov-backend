@@ -139,7 +139,6 @@ class AuthService:
                     CenterProfile.objects.create(
                         user=user,
                         center_type=extra_data.get("center_type"),
-                        address=extra_data.get("address"),
                     )
 
         except Exception as e:
