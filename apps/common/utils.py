@@ -9,6 +9,29 @@ from botocore.client import Config
 from botocore.exceptions import ClientError
 from django.core.exceptions import ValidationError
 
+# Kirill -> Lotin transliteratsiya jadvali (rus + o'zbek kirill harflari).
+# Django'ning standart slugify() funksiyasi ASCII bo'lmagan harflarni o'chirib
+# yuboradi, shuning uchun kirillcha sarlavhalar avval lotinga o'giriladi.
+CYRILLIC_TO_LATIN = {
+    "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "yo",
+    "ж": "j", "з": "z", "и": "i", "й": "y", "к": "k", "л": "l", "м": "m",
+    "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u",
+    "ф": "f", "х": "x", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "sch",
+    "ъ": "", "ы": "i", "ь": "", "э": "e", "ю": "yu", "я": "ya",
+    # O'zbek kirill alifbosiga xos harflar
+    "ў": "o", "қ": "q", "ғ": "g", "ҳ": "h",
+}
+
+
+def transliterate_to_latin(text: str) -> str:
+    """
+    Kirill matnni lotin harflariga o'giradi (slug yasashdan oldin ishlatiladi).
+    Kirill bo'lmagan belgilar o'zgarmasdan qoladi.
+    """
+    if not text:
+        return ""
+    return "".join(CYRILLIC_TO_LATIN.get(ch, ch) for ch in text.lower())
+
 
 def compress_image(image_file, max_size_mb=1, quality=80):
     """

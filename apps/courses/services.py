@@ -7,6 +7,7 @@ from django.db import transaction
 from django.contrib.auth import get_user_model
 from rest_framework.exceptions import PermissionDenied, ValidationError, Throttled
 from django.core.cache import cache
+from apps.common.utils import transliterate_to_latin
 from apps.courses.models import Course, SearchTag, CourseLike, CourseReview
 from apps.courses.signals import course_stats_updated
 from apps.discovery.tasks import update_meili_course_views_task
@@ -19,8 +20,15 @@ User = get_user_model()
 class CourseService:
     @staticmethod
     def _generate_unique_slug(title):
-        """Sarlavhadan unikal slug yasash"""
-        base_slug = slugify(title)
+        """
+        Sarlavhadan unikal slug yasash.
+        Kirillcha sarlavhalar avval lotinga o'giriladi, chunki slugify()
+        ASCII bo'lmagan harflarni o'chirib, bo'sh slug qaytarishi mumkin.
+        """
+        base_slug = slugify(transliterate_to_latin(title))
+        if not base_slug:
+            # Sarlavhada lotin/kirill belgi umuman bo'lmasa (arab, xitoy, emoji...)
+            base_slug = f"kurs-{str(uuid.uuid4())[:8]}"
         slug = base_slug
         while Course.objects.filter(slug=slug).exists():
             slug = f"{base_slug}-{str(uuid.uuid4())[:8]}"
