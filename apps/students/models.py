@@ -15,7 +15,7 @@ class StudentProfile(TimeStampedModel, WithContactInfo):
         related_name="student_profile",
     )
 
-    bio = models.TextField(null=True, blank=True, help_text="O'zingiz haqingizda..")
+    bio = models.TextField(blank=True, help_text="O'zingiz haqingizda..")
     birth_date = models.DateField(blank=True, null=True)
     avatar = models.ImageField(
         upload_to="students/avatars/",

@@ -4,6 +4,7 @@ from apps.courses.views import (
     CourseUpdateView,
     GenerateVideoUploadURLView,
     CourseDetailView,
+    CourseViewTrackView,
     CourseLikeToggleView,
     CourseReviewListCreateView,
     CourseReviewDeleteView,
@@ -19,6 +20,7 @@ urlpatterns = [
     path("create/", CourseCreateView.as_view(), name="course-create"),
     path("<slug:slug>/edit/", CourseUpdateView.as_view(), name="course-update"),
     path("<slug:slug>/", CourseDetailView.as_view(), name="course-detail"),
+    path("<int:pk>/view/", CourseViewTrackView.as_view(), name="course-view-track"),
     path("<int:pk>/like/", CourseLikeToggleView.as_view(), name="course-like-toggle"),
     path(
         "<int:course_id>/reviews/",

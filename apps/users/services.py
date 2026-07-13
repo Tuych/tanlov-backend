@@ -13,7 +13,7 @@ User = get_user_model()
 
 class AuthService:
     OTP_EXPIRE_SECONDS = 300
-    BLOCK_LIMIT = 20
+    BLOCK_LIMIT = 5  # Shu qatorni 5 taga tushurub quyish kerak. Yani 5 daqidada 5 martta ruyhatdan utish uchun email kiritib junatsa buladi
     MAX_OTP_ATTEMPTS = 3
 
     @staticmethod

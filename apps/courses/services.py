@@ -209,19 +209,24 @@ class CourseDetailService:
         return request.META.get("REMOTE_ADDR")
 
     @staticmethod
-    def increment_view_count(course_id: int, request):
-        """Ko'rishlarni yagona HASH ichiga yig'amiz"""
+    def increment_view_count(course_id: int, request) -> bool:
+        """
+        Ko'rishlarni yagona HASH ichiga yig'amiz.
+        Qaytaradi: True — ko'rish hisoblandi, False — spam-himoya bloklagan.
+        """
         redis_conn = get_redis_connection("default")
         ip = CourseDetailService.get_client_ip(request)
         user_identifier = request.user.id if request.user.is_authenticated else ip
         spam_key = f"course:{course_id}:viewed_by:{user_identifier}"
 
-        if not redis_conn.exists(spam_key):
+        # SET NX (1 soatlik TTL bilan) — tekshirish va qulf qo'yish bitta atomar
+        # amalda bajariladi: parallel kelgan so'rovlardan faqat bittasi True oladi
+        if redis_conn.set(spam_key, "true", nx=True, ex=3600):
             # Alohida key o'rniga yagona "course_views_pending" nomli Hash'ga yozamiz
             redis_conn.hincrby("course_views_pending", str(course_id), 1)
+            return True
 
-            # Spamdan himoya 1 soat
-            redis_conn.setex(spam_key, 3600, "true")
+        return False
 
     @staticmethod
     def get_course_detail(slug: str) -> Course:

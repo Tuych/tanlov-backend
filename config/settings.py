@@ -197,6 +197,7 @@ REST_FRAMEWORK = {
         "file_upload": "10/minute",  # R2 ga fayl yuklash uchun
         "profile_edit": "10/minute",
         "invite_send": "10/hour",  # Markaz uqituvchilariga taklif yuborish
+        "course_view": "30/minute",  # Kurs ko'rilganini qayd etish
         "course_like": "30/minute",
         "course_review": "5/minute",
         "course_favorite": "30/minute",

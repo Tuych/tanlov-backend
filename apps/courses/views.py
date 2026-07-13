@@ -181,7 +181,11 @@ class CourseUpdateView(APIView):
 class CourseDetailView(RetrieveAPIView):
     """
     Kursning batafsil ma'lumotlarini qaytaruvchi public API.
-    (In-Memory ko'rishlar soni hisob-kitobi bilan)
+
+    DIQQAT: bu GET ko'rishlar sonini oshirmaydi — GET so'rovlar yon ta'sirsiz
+    (safe) bo'lishi shart, chunki bu endpointga brauzerdan tashqari Next.js
+    generateMetadata (SEO), <Link> prefetch va qidiruv botlari ham murojaat
+    qiladi. Ko'rishni hisoblash CourseViewTrackView (POST) orqali bajariladi.
     """
 
     permission_classes = [AllowAny]
@@ -192,17 +196,32 @@ class CourseDetailView(RetrieveAPIView):
     def retrieve(self, request, *args, **kwargs):
         slug = self.kwargs.get(self.lookup_field)
 
-        course_id = (
-            Course.objects.filter(slug=slug).values_list("id", flat=True).first()
-        )
-
-        if course_id:
-            CourseDetailService.increment_view_count(course_id, request)
-
         instance = CourseDetailService.get_course_detail(slug)
 
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
+
+
+class CourseViewTrackView(APIView):
+    """
+    Kurs ko'rilganini qayd etish (view_count +1).
+    Faqat brauzerdagi real foydalanuvchi frontend orqali POST yuboradi —
+    botlar va prefetch'lar bu endpointga tegmaydi.
+    """
+
+    permission_classes = [AllowAny]
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "course_view"
+
+    @extend_schema(responses={200: dict})
+    def post(self, request, pk):
+        counted = False
+        if Course.objects.filter(id=pk).exists():
+            counted = CourseDetailService.increment_view_count(pk, request)
+        # Frontend "counted" ga qarab ekrandagi sonni yangilaydi:
+        # spam-himoya bloklagan bo'lsa (1 soat ichida takror tashrif) son oshmaydi
+        return Response({"counted": counted}, status=status.HTTP_200_OK)
 
 
 class CourseLikeToggleView(APIView):
