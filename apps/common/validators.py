@@ -75,9 +75,26 @@ class ContactValidator:
 
     @staticmethod
     def telegram(value):
-        """Kutilayotgan format: https://t.me/username"""
-        if not re.match(r"^https://t\.me/[\w\d_]{5,32}$", value):
-            raise ValidationError(_("Backend tekshiruvi:Noto'g'ri Telegram havola."))
+        """
+        Telegramning uchala rasmiy havola formatini qabul qiladi:
+        1. Public kanal/profil:      https://t.me/username  (5-32 belgi: harf/raqam/_)
+        2. Yopiq kanal (yangi):      https://t.me/+HASH
+        3. Yopiq kanal (eski):       https://t.me/joinchat/HASH
+        Yopiq kanallarda username bo'lmaydi - faqat taklif havolasi (invite link).
+        """
+        pattern = (
+            r"^https://t\.me/"
+            r"(\+[A-Za-z0-9_-]{5,64}"  # Yangi invite link: t.me/+HASH
+            r"|joinchat/[A-Za-z0-9_-]{5,64}"  # Eski invite link: t.me/joinchat/HASH
+            r"|[A-Za-z0-9_]{5,32})$"  # Public username
+        )
+        if not re.match(pattern, value):
+            raise ValidationError(
+                _(
+                    "Backend tekshiruvi:Noto'g'ri Telegram havola. "
+                    "Namuna: @username yoki https://t.me/+kanalKodi"
+                )
+            )
 
     @staticmethod
     def instagram(value):

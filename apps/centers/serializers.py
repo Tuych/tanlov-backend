@@ -238,7 +238,8 @@ class CenterProfileSerializer(serializers.ModelSerializer):
         return normalized
 
     def validate_telegram(self, value):
-        normalized = ContactNormalizer.normalize_social_link(value, "t.me/")
+        # Username ham, yopiq kanal taklif havolasi (t.me/+HASH) ham qabul qilinadi
+        normalized = ContactNormalizer.normalize_telegram(value)
         if normalized:
             ContactValidator.telegram(normalized)
         return normalized

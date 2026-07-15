@@ -11,8 +11,11 @@ from apps.common.validators import (
     FileExtensionValidator,
     validate_image_content,
 )
+import logging
 
 User = get_user_model()
+
+logger = logging.getLogger(__name__)
 
 
 class StudentProfileSerializer(serializers.ModelSerializer):
@@ -88,7 +91,9 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         try:
             return compress_image(value)
         except Exception as e:
-            print(f"Student avatar compression failed: {e}")
+            logger.error(
+                f"Student avatarini siqishda xatolik. avatar: {value.name}, xatolik: {e}"
+            )
             return value
 
     def validate_email(self, value):
@@ -117,7 +122,8 @@ class StudentProfileSerializer(serializers.ModelSerializer):
         return normalized
 
     def validate_telegram(self, value):
-        normalized = ContactNormalizer.normalize_social_link(value, "t.me/")
+        # Username ham, yopiq kanal taklif havolasi (t.me/+HASH) ham qabul qilinadi
+        normalized = ContactNormalizer.normalize_telegram(value)
         if normalized:
             ContactValidator.telegram(normalized)
         return normalized

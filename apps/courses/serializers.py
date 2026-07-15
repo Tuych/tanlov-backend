@@ -164,10 +164,10 @@ class CourseCreateSerializer(serializers.ModelSerializer):
 
     def validate_telegram(self, value):
         """
-        Input: @username yoki t.me/username
-        Output: https://t.me/username
+        Input: @username, t.me/username yoki t.me/+HASH (yopiq kanal)
+        Output: https://t.me/username yoki https://t.me/+HASH
         """
-        normalized = ContactNormalizer.normalize_social_link(value, "t.me/")
+        normalized = ContactNormalizer.normalize_telegram(value)
         if normalized:
             ContactValidator.telegram(normalized)
         return normalized

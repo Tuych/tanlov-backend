@@ -223,10 +223,11 @@ class TeacherProfileSerializer(serializers.ModelSerializer):
 
     def validate_telegram(self, value):
         """
-        User: @begzod_dev  ->  Backend: https://t.me/begzod_dev
+        User: @begzod_dev        ->  Backend: https://t.me/begzod_dev
+        User: t.me/+AGhVfW...    ->  Backend: https://t.me/+AGhVfW... (yopiq kanal)
         """
         # 1. Formatlash
-        normalized = ContactNormalizer.normalize_social_link(value, "t.me/")
+        normalized = ContactNormalizer.normalize_telegram(value)
         # 2. Tekshirish
         if normalized:
             ContactValidator.telegram(normalized)

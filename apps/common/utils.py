@@ -223,6 +223,38 @@ class ContactNormalizer:
         return f"https://{domain}{clean_value}"
 
     @staticmethod
+    def normalize_telegram(value):
+        """
+        Telegram uchun maxsus normalizator.
+        Public username bilan birga yopiq kanal/guruh taklif havolalarini
+        (invite link) ham qabul qiladi.
+
+        Kirish:  '@username', 't.me/username', 'https://t.me/username',
+                 '+HASH', 't.me/+HASH', 'https://t.me/joinchat/HASH'
+        Chiqish: 'https://t.me/username' | 'https://t.me/+HASH'
+                 | 'https://t.me/joinchat/HASH'
+        """
+        if not value:
+            return value
+
+        clean_value = value.strip()
+
+        # Sxema va domenni olib tashlaymiz (http/https, www, t.me, telegram.me)
+        clean_value = re.sub(
+            r"^(https?://)?(www\.)?(t\.me/|telegram\.me/)?",
+            "",
+            clean_value,
+            flags=re.IGNORECASE,
+        )
+
+        # Chetki slashlarni va boshidagi @ ni tozalaymiz.
+        # DIQQAT: '+' belgisiga tegmaymiz - u yopiq kanal havolasining qismi!
+        clean_value = clean_value.strip("/").lstrip("@")
+
+        # Kanonik URL yasaymiz (validator shu formatni tekshiradi)
+        return f"https://t.me/{clean_value}"
+
+    @staticmethod
     def normalize_website(value):
         """
         Vebsaytga https:// qo'shish

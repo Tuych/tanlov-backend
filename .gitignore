@@ -212,6 +212,10 @@ __marimo__/
 
 # --- MAXSUS QO'SHIMCHALAR ---
 
+# Faqat lokal kompyuter uchun fayllar (serverga bormasligi kerak)
+docker-compose.override.yml
+run_local.bat
+
 # Mahalliy media fayllar
 media/
 uploads/
