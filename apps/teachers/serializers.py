@@ -182,7 +182,7 @@ class TeacherProfileSerializer(serializers.ModelSerializer):
             return compressed_file
         except Exception as e:
             logger.error(
-                f"Center logo compression failed for file {value.name}: {str(e)}"
+                f"Teacher logo compression failed for file {value.name}: {str(e)}"
             )
             return value
 

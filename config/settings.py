@@ -277,3 +277,22 @@ AUTH_USER_MODEL = "users.User"
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
+# ==========================================
+# 7. LOKAL REJIM (Docker'siz runserver uchun)
+# ==========================================
+# Production serverdagi .env faylida LOCAL_DEV o'zgaruvchisi YO'Q,
+# shuning uchun bu blok productionda hech qachon ishga tushmaydi.
+LOCAL_DEV = os.getenv("LOCAL_DEV", "False") == "True"
+
+if LOCAL_DEV:
+    # Celery tasklari brokerga (Redis) va alohida worker'ga bormasdan,
+    # runserver processining o'zida sinxron bajariladi.
+    CELERY_TASK_ALWAYS_EAGER = True
+    CELERY_TASK_EAGER_PROPAGATES = True
+
+    # Session/CSRF cookie'lari lokalda domensiz (host-only) bo'lishi kerak:
+    # brauzer localhost'da ".tanlov.app" domenli cookie'ni rad etadi
+    # (aks holda admin panelga ham kirib bo'lmaydi).
+    SESSION_COOKIE_DOMAIN = None
+    CSRF_COOKIE_DOMAIN = None
+

@@ -17,6 +17,19 @@ class EmailService:
     def send_email(
         to_email: str, subject: str, text_content: str, html_content: str = None
     ) -> bool:
+        # LOKAL REJIM: email tashqariga yuborilmaydi, matni terminalda ko'rsatiladi.
+        # Production .env da LOCAL_DEV yo'q, shuning uchun bu blok u yerda ishlamaydi.
+        if getattr(settings, "LOCAL_DEV", False):
+            print(
+                "\n" + "=" * 60 + "\n"
+                "[LOCAL DEV] Email terminal rejimida (yuborilmadi)\n"
+                f"Kimga: {to_email}\n"
+                f"Mavzu: {subject}\n"
+                f"{text_content}\n" + "=" * 60 + "\n"
+            )
+            logger.info(f"[LOCAL DEV] Email terminalga chiqarildi: {to_email}")
+            return True
+
         # API kalit o'rnatilmagan bo'lsa, xatolik berib to'xtatish (Fail-fast yondashuvi)
         if not resend.api_key:
             logger.error("RESEND_API_KEY topilmadi. Email yuborish bekor qilindi.")

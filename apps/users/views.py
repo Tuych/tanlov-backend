@@ -15,7 +15,7 @@ from .serializers import (
     CenterRegisterSerializer,
     TeacherRegisterSerializer,
 )
-from .utils import set_token_cookies
+from .utils import set_token_cookies, COOKIE_DOMAIN
 
 
 from django.contrib.auth import get_user_model
@@ -189,8 +189,8 @@ class LogoutView(APIView):
         response = Response(
             {"detail": "Muvaffaqiyatli chiqildi."}, status=status.HTTP_200_OK
         )
-        response.delete_cookie("access_token", domain=".tanlov.app")
-        response.delete_cookie("refresh_token", domain=".tanlov.app")
+        response.delete_cookie("access_token", domain=COOKIE_DOMAIN)
+        response.delete_cookie("refresh_token", domain=COOKIE_DOMAIN)
         return response
 
 
@@ -246,6 +246,6 @@ class CookieTokenRefreshView(APIView):
         except Exception as e:
             print(f"Refresh Error: {e}")
             response = Response({"detail": "Token yaroqsiz, qayta kiring."}, status=401)
-            response.delete_cookie("access_token", domain=".tanlov.app")
-            response.delete_cookie("refresh_token", domain=".tanlov.app")
+            response.delete_cookie("access_token", domain=COOKIE_DOMAIN)
+            response.delete_cookie("refresh_token", domain=COOKIE_DOMAIN)
             return response
