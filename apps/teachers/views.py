@@ -38,7 +38,7 @@ class TeacherProfileView(APIView):
 
     def get_object(self):
         return (
-            TeacherProfile.objects.select_related("user")
+            TeacherProfile.objects.select_related("user", "region", "district")
             .prefetch_related("documents")
             .get(user=self.request.user)
         )

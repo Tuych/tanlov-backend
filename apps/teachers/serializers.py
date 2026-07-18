@@ -189,8 +189,9 @@ class TeacherProfileSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         """Email band emasligini tekshirish"""
         user = self.context["request"].user
-        if user.email != value and User.objects.filter(email=value).exists():
-            raise serializers.ValidationError("Bu email manzili allaqachon band.")
+        value = value.lower().strip()
+        if User.objects.exclude(id=user.id).filter(email=value).exists():
+            raise serializers.ValidationError("Bu email manzili band")
         return value
 
     def validate_phone(self, value):

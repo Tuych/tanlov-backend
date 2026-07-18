@@ -10,32 +10,55 @@ class StudentService:
 
     @classmethod
     def update_profile(cls, user, profile, validated_data):
-        with transaction.atomic():
-            update_fields = set()
+        # Kiruvchi dict buzilmasligi uchun nusxada ishlaymiz
+        data = dict(validated_data)
 
-            cls._update_user(user, validated_data.pop("user", {}))
+        user_fields = cls._update_user(user, data.pop("user", {}))
 
-            if cls._update_avatar(profile, validated_data):
-                update_fields.add("avatar")
+        update_fields = set()
 
-            if cls._update_contacts(profile, validated_data):
-                update_fields.add("contacts")
+        avatar_changed, old_avatar = cls._update_avatar(profile, data)
+        if avatar_changed:
+            update_fields.add("avatar")
 
-            # Qolgan oddiy maydonlar (bio, birth_date va h.k.)
-            for attr, value in validated_data.items():
-                if hasattr(profile, attr) and getattr(profile, attr) != value:
-                    setattr(profile, attr, value)
-                    update_fields.add(attr)
+        if cls._update_contacts(profile, data):
+            update_fields.add("contacts")
 
-            if update_fields:
-                update_fields.add("updated_at")
-                profile.save(update_fields=update_fields)
+        # Qolgan oddiy maydonlar (bio, birth_date va h.k.)
+        # Faqat modelda mavjud, primary key bo'lmagan maydonlar yoziladi —
+        # begona kalitlar (masalan "id") jimgina tashlab yuboriladi
+        model_fields = {
+            f.name for f in profile._meta.concrete_fields if not f.primary_key
+        }
+        for attr, value in data.items():
+            if attr in model_fields and getattr(profile, attr) != value:
+                setattr(profile, attr, value)
+                update_fields.add(attr)
 
-            return profile
+        # Hech narsa o'zgarmagan bo'lsa DB ga umuman murojaat qilmaymiz
+        if user_fields or update_fields:
+            with transaction.atomic():
+                if user_fields:
+                    user.save(update_fields=[*user_fields, "updated_at"])
+
+                if update_fields:
+                    update_fields.add("updated_at")
+                    profile.save(update_fields=update_fields)
+
+                if old_avatar:
+                    # Rollback bo'lsa fayl yo'qolib qolmasligi uchun darhol emas,
+                    # commit'dan keyin o'chiramiz
+                    storage, name = old_avatar
+                    transaction.on_commit(lambda: storage.delete(name))
+
+        return profile
 
     @staticmethod
     def _update_user(user, user_data):
-        """User modelidagi maydonlarni faqat real o'zgargan bo'lsa saqlaydi."""
+        """
+        User modelidagi maydonlarni instansega yozadi (saqlamaydi)
+        va o'zgargan maydon nomlari ro'yxatini qaytaradi.
+        """
         update_fields = []
 
         for field in ("full_name", "email"):
@@ -50,38 +73,37 @@ class StudentService:
                 user.phone = new_phone
                 update_fields.append("phone")
 
-        if update_fields:
-            user.save(update_fields=update_fields)
+        return update_fields
 
     @classmethod
-    def _update_avatar(cls, profile, validated_data):
+    def _update_avatar(cls, profile, data):
         """
-        Avatar o'zgargan bo'lsa True qaytaradi.
-        Eski fayl tranzaksiya muvaffaqiyatli yakunlangandan keyingina o'chiriladi.
+        (o'zgardimi, eski fayl) juftligini qaytaradi.
+        delete_avatar=True kelsa — mavjud rasm o'chiriladi.
+        Eski fayl (storage, name) ko'rinishida qaytariladi va
+        tranzaksiya muvaffaqiyatli yakunlangandan keyingina o'chiriladi.
         """
-        delete_avatar = validated_data.pop("delete_avatar", False)
-        new_avatar = validated_data.pop("avatar", cls._MISSING)
+        delete_avatar = data.pop("delete_avatar", False)
+        new_avatar = data.pop("avatar", cls._MISSING)
 
         if new_avatar is cls._MISSING:
             if not delete_avatar:
-                return False
+                return False, None
             new_avatar = None
 
         # Ikkalasi ham bo'sh — yozadigan hech narsa yo'q
         if not profile.avatar and not new_avatar:
-            return False
+            return False, None
 
+        old_avatar = None
         if profile.avatar:
-            # Rollback bo'lsa fayl yo'qolib qolmasligi uchun darhol emas,
-            # commit'dan keyin o'chiramiz
-            storage, name = profile.avatar.storage, profile.avatar.name
-            transaction.on_commit(lambda: storage.delete(name))
+            old_avatar = (profile.avatar.storage, profile.avatar.name)
 
         profile.avatar = new_avatar
-        return True
+        return True, old_avatar
 
     @classmethod
-    def _update_contacts(cls, profile, validated_data):
+    def _update_contacts(cls, profile, data):
         """
         Kontaktlar o'zgargan bo'lsa True qaytaradi.
         PATCH semantikasi: so'rovda kelmagan kalitlarga tegilmaydi,
@@ -91,7 +113,7 @@ class StudentService:
         desired = dict(current)
 
         for key in cls.CONTACT_KEYS:
-            value = validated_data.pop(key, cls._MISSING)
+            value = data.pop(key, cls._MISSING)
             if value is cls._MISSING:
                 continue
             if value:
