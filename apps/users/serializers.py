@@ -75,7 +75,7 @@ class TeacherRegisterSerializer(serializers.Serializer):
 
         if User.objects.filter(email=value).exists():
             raise serializers.ValidationError(
-                "Backend tekshiruvi: Bu email manzili allaqachon band."
+                "Backend tekshiruvi: Bu email manzili band."
             )
         return value
 

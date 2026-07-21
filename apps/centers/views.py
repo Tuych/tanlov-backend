@@ -144,9 +144,7 @@ class CenterDocumentDeleteView(DestroyAPIView):
 
     def delete(self, request, pk):
         CenterService.delete_document(request.user, pk)
-        return Response(
-            {"detail": "Hujjat o'chirildi."}, status=status.HTTP_204_NO_CONTENT
-        )
+        return Response({"detail": "Hujjat o'chirildi."}, status=status.HTTP_200_OK)
 
 
 class TeacherSearchAPIView(ListAPIView):

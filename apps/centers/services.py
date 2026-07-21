@@ -11,81 +11,145 @@ from apps.centers.tasks import send_teacher_invite_email_task
 class CenterService:
     """Markaz profilini va hujjatlarini boshqarish servisi"""
 
+    # Kontakt sifatida saqlanadigan maydonlar
+    CONTACT_KEYS = (
+        "telegram",
+        "instagram",
+        "linkedin",
+        "whatsapp",
+        "facebook",
+        "website",
+        "youtube",
+    )
+
+    # "Maydon so'rovda umuman kelmagan"ni None qiymatdan farqlash uchun sentinel
+    _MISSING = object()
+
+    @classmethod
+    def update_profile(cls, user, profile, validated_data):
+        # Kiruvchi dict buzilmasligi uchun nusxada ishlaymiz
+        data = dict(validated_data)
+
+        user_fields = cls._update_user(user, data.pop("user", {}))
+
+        update_fields = set()
+
+        logo_changed, old_logo = cls._update_logo(profile, data)
+        if logo_changed:
+            update_fields.add("logo")
+
+        if cls._update_contacts(profile, data):
+            update_fields.add("contacts")
+
+        # Qolgan oddiy maydonlar (description, address, region, district va h.k.)
+        # Faqat modelda mavjud, primary key bo'lmagan maydonlar yoziladi —
+        # begona kalitlar (masalan "id") jimgina tashlab yuboriladi
+        model_fields = {
+            f.name for f in profile._meta.concrete_fields if not f.primary_key
+        }
+        for attr, value in data.items():
+            if attr in model_fields and getattr(profile, attr) != value:
+                setattr(profile, attr, value)
+                update_fields.add(attr)
+
+        # Hech narsa o'zgarmagan bo'lsa DB ga umuman murojaat qilmaymiz
+        if user_fields or update_fields:
+            with transaction.atomic():
+                if user_fields:
+                    user.save(update_fields=[*user_fields, "updated_at"])
+
+                if update_fields:
+                    update_fields.add("updated_at")
+                    profile.save(update_fields=update_fields)
+
+                if old_logo:
+                    # Rollback bo'lsa fayl yo'qolib qolmasligi uchun darhol emas,
+                    # commit'dan keyin o'chiramiz
+                    storage, name = old_logo
+                    transaction.on_commit(lambda: storage.delete(name))
+
+        return profile
+
     @staticmethod
-    def update_profile(user, profile, validated_data):
-        with transaction.atomic():
-            delete_logo = validated_data.pop("delete_logo", False)
-            if delete_logo and profile.logo:
-                # Faylni storage'dan o'chiramiz va modeldagi maydonni tozalaymiz
-                profile.logo.delete(save=False)
-                profile.logo = None
+    def _update_user(user, user_data):
+        """
+        User modelidagi maydonlarni instansega yozadi (saqlamaydi)
+        va o'zgargan maydon nomlari ro'yxatini qaytaradi.
+        """
+        update_fields = []
 
-            # 1. User ma'lumotlarini ajratib olish va yangilash
-            user_data = validated_data.pop("user", {})
-            name = user_data.get("full_name") or validated_data.get("name")
-            email = user_data.get("email") or validated_data.get("email")
+        for field in ("full_name", "email"):
+            if field in user_data and getattr(user, field) != user_data[field]:
+                setattr(user, field, user_data[field])
+                update_fields.append(field)
 
-            is_user_changed = False
+        if "phone" in user_data:
+            # Bo'sh satr "raqamni o'chirish" degani — unique maydonda None saqlaymiz
+            new_phone = user_data["phone"] or None
+            if user.phone != new_phone:
+                user.phone = new_phone
+                update_fields.append("phone")
 
-            if name and user.full_name != name:
-                user.full_name = name
-                is_user_changed = True
+        return update_fields
 
-            if email and user.email != email:
-                user.email = email
-                is_user_changed = True
+    @classmethod
+    def _update_logo(cls, profile, data):
+        """
+        (o'zgardimi, eski fayl) juftligini qaytaradi.
+        delete_logo=True yoki logo=None kelsa — mavjud logotip o'chiriladi.
+        Eski fayl (storage, name) ko'rinishida qaytariladi va
+        tranzaksiya muvaffaqiyatli yakunlangandan keyingina o'chiriladi.
+        """
+        delete_logo = data.pop("delete_logo", False)
+        new_logo = data.pop("logo", cls._MISSING)
 
-            # Telefon raqam validatsiyasi
-            if "phone" in user_data or "phone" in validated_data:
-                phone_val = (
-                    user_data.get("phone")
-                    if "phone" in user_data
-                    else validated_data.get("phone")
-                )
+        if new_logo is cls._MISSING:
+            if not delete_logo:
+                return False, None
+            new_logo = None
 
-                # Agar qiymat bo'sh satr yoki None bo'lsa, bazadan tozalaymiz (None qilamiz)
-                new_phone = None if phone_val in ["", None] else phone_val
+        # Ikkalasi ham bo'sh — yozadigan hech narsa yo'q
+        if not profile.logo and not new_logo:
+            return False, None
 
-                if user.phone != new_phone:
-                    user.phone = new_phone
-                    is_user_changed = True
+        old_logo = None
+        if profile.logo:
+            old_logo = (profile.logo.storage, profile.logo.name)
 
-            if is_user_changed:
-                user.save()
+        profile.logo = new_logo
+        return True, old_logo
 
-            # 2. Kontaktlarni yig'ish (JSON)
-            contacts_list = []
-            contact_keys = [
-                "telegram",
-                "instagram",
-                "linkedin",
-                "whatsapp",
-                "facebook",
-                "website",
-                "youtube",
-            ]
+    @classmethod
+    def _update_contacts(cls, profile, data):
+        """
+        Kontaktlar o'zgargan bo'lsa True qaytaradi.
+        PATCH semantikasi: so'rovda kelmagan kalitlarga tegilmaydi,
+        bo'sh qiymat kelgan kalit esa o'chiriladi.
+        """
+        current = {c.get("type"): c.get("value") for c in profile.contacts}
+        desired = dict(current)
 
-            for key in contact_keys:
-                val = validated_data.pop(key, None)
-                if val:
-                    contacts_list.append({"type": key, "value": val})
+        for key in cls.CONTACT_KEYS:
+            value = data.pop(key, cls._MISSING)
+            if value is cls._MISSING:
+                continue
+            if value:
+                desired[key] = value
+            else:
+                desired.pop(key, None)
 
-            profile.contacts = contacts_list
+        if desired == current:
+            return False
 
-            # 3. Profilning o'z maydonlarini yangilash
-            for attr, value in validated_data.items():
-                if hasattr(profile, attr):
-                    setattr(profile, attr, value)
-
-            profile.save()
-            return profile
+        profile.contacts = [{"type": k, "value": v} for k, v in desired.items()]
+        return True
 
     @staticmethod
     def add_document(user, validated_data):
         """Markazga yangi hujjat qo'shish (limit 5 ta)"""
         profile = user.center_profile
-        if profile.documents.count() >= 6:
-            raise ValidationError({"detail": "6 tadan ko'p hujjat qo'sha olmaysiz."})
+        if profile.documents.count() > 5:
+            raise ValidationError({"detail": "5 tadan ko'p hujjat qo'sha olmaysiz."})
 
         document = CenterDocument.objects.create(center=profile, **validated_data)
         return document
