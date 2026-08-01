@@ -3,7 +3,7 @@ from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.throttling import ScopedRateThrottle
 from drf_spectacular.utils import extend_schema
-from .services import AuthService
+from .services import AuthService, GoogleAuthService
 from rest_framework.permissions import AllowAny
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -14,6 +14,7 @@ from .serializers import (
     UserMeOptimizedSerializer,
     CenterRegisterSerializer,
     TeacherRegisterSerializer,
+    GoogleAuthSerializer,
 )
 from .utils import set_token_cookies, COOKIE_DOMAIN
 
@@ -138,6 +139,38 @@ class VerifyOTPView(APIView):
 
         response = Response(result, status=status.HTTP_201_CREATED)
         return set_token_cookies(response, access_token, refresh_token)
+
+
+class GoogleAuthView(APIView):
+    """
+    Google Sign-In orqali kirish/ro'yxatdan o'tish (bir qadamli).
+
+    Frontend Google ID-token (credential) va intent yuboradi:
+      - intent="login": faqat mavjud user kiradi (har qanday role). Aks holda xato.
+      - intent="register_student": yangi bo'lsa STUDENT ochiladi, mavjud bo'lsa kiradi.
+
+    Muvaffaqiyatda JWT httpOnly cookie'larga yoziladi — OTP oqimi bilan bir xil.
+    """
+
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth_attempts"
+
+    @extend_schema(request=GoogleAuthSerializer, responses={200: None})
+    def post(self, request):
+        serializer = GoogleAuthSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        result = GoogleAuthService.authenticate(
+            credential=serializer.validated_data["credential"],
+            intent=serializer.validated_data["intent"],
+        )
+
+        access = result.pop("access")
+        refresh = result.pop("refresh")
+
+        response = Response(result, status=status.HTTP_200_OK)
+        return set_token_cookies(response, access, refresh)
 
 
 class LoginInitiateView(APIView):

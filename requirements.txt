@@ -66,3 +66,4 @@ vine==5.1.0
 wcwidth==0.5.0
 whitenoise==6.12.0
 gunicorn
+google-auth==2.38.0

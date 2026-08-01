@@ -23,6 +23,10 @@ ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
 # SHU QATORNI QO'SHING:
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://127.0.0.1:3000")
 
+# Google Sign-In (OAuth 2.0 Web Client ID). ID-token backendda shu qiymatga
+# (aud) tekshiriladi. Frontenddagi NEXT_PUBLIC_GOOGLE_CLIENT_ID bilan bir xil bo'lishi shart.
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
+
 
 DJANGO_APPS = [
     "django.contrib.admin",
@@ -156,8 +160,10 @@ CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_ALL_ORIGINS = False
 
 # Cookie xavfsizligi va Subdomenlar uchun ruxsat
-SESSION_COOKIE_DOMAIN = ".tanlov.app"  # Barcha subdomenlar (api, www) o'qiy olishi uchun muhim
-CSRF_COOKIE_DOMAIN = ".tanlov.app"     # Barcha subdomenlar uchun muhim
+SESSION_COOKIE_DOMAIN = (
+    ".tanlov.app"  # Barcha subdomenlar (api, www) o'qiy olishi uchun muhim
+)
+CSRF_COOKIE_DOMAIN = ".tanlov.app"  # Barcha subdomenlar uchun muhim
 # Cookie xavfsizligi
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
@@ -191,7 +197,7 @@ REST_FRAMEWORK = {
         "anon": "60/minute",  # Anonim userlar uchun
         "user": "120/minute",
         "auth_attempts": "10/hour",  # Login va registratsiya uchun
-        "verify_attempts": "15/hour",  # emailga kelgan kodni tasdiqlash
+        "verify_attempts": "30/hour",  # emailga kelgan kodni tasdiqlash
         "course_creation": "10/day",
         "course_update": "30/minute",
         "file_upload": "10/minute",  # R2 ga fayl yuklash uchun
@@ -275,7 +281,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "users.User"
 
 
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # ==========================================
 # 7. LOKAL REJIM (Docker'siz runserver uchun)
@@ -295,4 +301,3 @@ if LOCAL_DEV:
     # (aks holda admin panelga ham kirib bo'lmaydi).
     SESSION_COOKIE_DOMAIN = None
     CSRF_COOKIE_DOMAIN = None
-

@@ -1,14 +1,36 @@
 import secrets
 import uuid
+from django.conf import settings
 from django.core.cache import cache
 from django.contrib.auth import get_user_model
-from django.db import transaction
+from django.db import transaction, IntegrityError
 from rest_framework.exceptions import ValidationError
 from apps.students.models import StudentProfile
 from .tasks import send_otp_email_task
 from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
+
+
+def build_auth_tokens(user):
+    """
+    Foydalanuvchi uchun JWT (refresh + access) yaratadi va ikkalasiga ham
+    `role` claim'ini biriktiradi. Bu CookieTokenRefreshView role'ni saqlab
+    qolishi uchun zarur (u refresh ichidagi role'ni access'ga ko'chiradi).
+    """
+    refresh = RefreshToken.for_user(user)
+    refresh["role"] = user.role
+
+    access = refresh.access_token
+    access["role"] = user.role
+
+    return {
+        "refresh": str(refresh),
+        "access": str(access),
+        "role": user.role,
+        "full_name": user.full_name,
+        "email": user.email,
+    }
 
 
 class AuthService:
@@ -242,3 +264,118 @@ class AuthService:
             "role": user.role,
             "full_name": user.full_name,
         }
+
+
+class GoogleAuthService:
+    """
+    Google Sign-In orqali autentifikatsiya.
+
+    Google ID-token OTP'ning o'rnini bosadi: ikkalasi ham foydalanuvchi
+    haqiqatan shu email egasi ekanini isbotlaydi. Shuning uchun oqim juda
+    sodda — parol yo'q, faqat email egaligi tekshiriladi.
+
+    intent:
+      - "login": faqat mavjud foydalanuvchini tizimga kiritadi. Email bazada
+        yo'q bo'lsa xatolik ("Avval ro'yxatdan o'ting"). Rolelar chalkashmasligi
+        uchun bu yerda hech qachon yangi akkaunt ochilmaydi.
+      - "register_student": email bazada bo'lsa — shunchaki login qiladi
+        (idempotent, takroriy bosishdan xavfsiz), bo'lmasa — yangi STUDENT ochadi.
+    """
+
+    LOGIN = "login"
+    REGISTER_STUDENT = "register_student"
+
+    @staticmethod
+    def _verify_id_token(credential):
+        """
+        Google ID-token'ni serverda tekshiradi. Email frontenddan hech qachon
+        to'g'ridan-to'g'ri ishonilmaydi — faqat imzosi tasdiqlangan token'dan olinadi.
+        """
+        client_id = getattr(settings, "GOOGLE_CLIENT_ID", "") or ""
+        if not client_id:
+            raise ValidationError(
+                {"detail": "Google Sign-In sozlanmagan. Administrator bilan bog'laning."}
+            )
+
+        # Og'ir kutubxonalarni faqat kerak bo'lganda import qilamiz (startup tezligi uchun).
+        from google.oauth2 import id_token as google_id_token
+        from google.auth.transport import requests as google_requests
+        from google.auth.exceptions import GoogleAuthError
+
+        try:
+            idinfo = google_id_token.verify_oauth2_token(
+                credential,
+                google_requests.Request(),
+                client_id,
+                clock_skew_in_seconds=10,
+            )
+        except (ValueError, GoogleAuthError):
+            # Yaroqsiz, muddati o'tgan yoki begona clientga tegishli token.
+            raise ValidationError(
+                {"detail": "Google tokeni yaroqsiz yoki muddati tugagan. Qaytadan urinib ko'ring."}
+            )
+
+        # `verify_oauth2_token` iss/aud/exp/imzoni tekshiradi. Qo'shimcha kafolat
+        # sifatida issuer'ni yana bir bor tasdiqlaymiz.
+        if idinfo.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
+            raise ValidationError({"detail": "Google tokeni ishonchsiz manbadan."})
+
+        if not idinfo.get("email_verified"):
+            raise ValidationError(
+                {"detail": "Bu Google akkauntida email tasdiqlanmagan. Boshqa akkaunt tanlang."}
+            )
+
+        email = (idinfo.get("email") or "").lower().strip()
+        if not email:
+            raise ValidationError({"detail": "Google akkauntidan email olib bo'lmadi."})
+
+        return {
+            "email": email,
+            # `name` bo'sh bo'lsa email'ning @ gacha qismini zaxira sifatida olamiz.
+            "full_name": (idinfo.get("name") or email.split("@")[0]).strip(),
+        }
+
+    @classmethod
+    def authenticate(cls, credential, intent):
+        info = cls._verify_id_token(credential)
+        email = info["email"]
+
+        user = User.objects.filter(email=email).first()
+
+        if user:
+            if not user.is_active:
+                raise ValidationError({"detail": "Foydalanuvchi bloklangan."})
+            return build_auth_tokens(user)
+
+        # Bu nuqtada akkaunt mavjud emas.
+        if intent == cls.LOGIN:
+            raise ValidationError(
+                {
+                    "detail": "Bu email bazada yo'q. Avval ro'yxatdan o'ting.",
+                    "code": "not_registered",
+                }
+            )
+
+        if intent != cls.REGISTER_STUDENT:
+            raise ValidationError({"detail": "Noto'g'ri so'rov turi."})
+
+        # Yangi STUDENT ochamiz.
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(
+                    email=email,
+                    full_name=info["full_name"],
+                    role=User.Role.STUDENT,
+                    is_verified=True,  # Google email'ni tasdiqlagan.
+                )
+                StudentProfile.objects.create(user=user)
+        except IntegrityError:
+            # Poyga holati (bir vaqtda ikki so'rov): akkaunt oraliqda yaratilib
+            # qolgan bo'lishi mumkin — mavjudini olib login qilamiz.
+            user = User.objects.filter(email=email).first()
+            if user is None:
+                raise ValidationError(
+                    {"detail": "Ro'yxatdan o'tishda xatolik yuz berdi. Qayta urinib ko'ring."}
+                )
+
+        return build_auth_tokens(user)

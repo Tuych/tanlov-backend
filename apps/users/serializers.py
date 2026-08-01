@@ -83,7 +83,6 @@ class TeacherRegisterSerializer(serializers.Serializer):
 class CenterRegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
     name = serializers.CharField(
-        max_length=255,
         label="Markaz nomi",
         validators=[
             validate_no_html,
@@ -134,6 +133,19 @@ class CenterRegisterSerializer(serializers.Serializer):
 class VerifyOTPSerializer(serializers.Serializer):
     email = serializers.EmailField()
     otp = serializers.CharField(max_length=6, min_length=6)
+
+
+class GoogleAuthSerializer(serializers.Serializer):
+    """Google Sign-In: frontend'dan kelgan ID-token (credential) va niyat (intent)."""
+
+    credential = serializers.CharField(
+        trim_whitespace=False,
+        error_messages={"blank": "Google tokeni bo'sh bo'lishi mumkin emas."},
+    )
+    intent = serializers.ChoiceField(
+        choices=["login", "register_student"],
+        help_text="login = faqat kirish; register_student = yangi student ochish yoki kirish.",
+    )
 
 
 class LoginRequestSerializer(serializers.Serializer):

@@ -29,7 +29,7 @@ class CenterTeacherSimpleSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CenterTeacher
-        fields = ["id", "full_name", "subject", "avatar", "avatar", "title"]
+        fields = ["id", "full_name", "subject", "avatar", "title"]
 
 
 class CenterDocumentSerializer(serializers.ModelSerializer):
@@ -211,10 +211,12 @@ class CenterProfileSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         """Email band emasligini tekshirish."""
         user = self.context["request"].user
-        if user.email != value and User.objects.filter(email=value).exists():
+        value = value.lower().strip()
+        if User.objects.exclude(id=user.id).filter(email=value).exists():
             raise serializers.ValidationError(
-                "Backend tekshiruvi:Bu email manzili allaqachon band."
+                "Backend tekshiruvi:Bu email manzili band."
             )
+
         return value
 
     def validate_phone(self, value):
