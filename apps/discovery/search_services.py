@@ -64,6 +64,9 @@ class MeiliSearchService:
         regions = list(course.regions.values_list("name", flat=True))
         districts = list(course.districts.values_list("name", flat=True))
 
+        # Kontaktlar {type: value} formatida (Course qatoridagi JSONField, qo'shimcha so'rovsiz)
+        contacts_display = {c["type"]: c["value"] for c in (course.contacts or [])}
+
         return {
             "id": course.id,
             "slug": course.slug,
@@ -76,6 +79,7 @@ class MeiliSearchService:
             "districts": districts,
             "tags": tags,
             "status": course.status,
+            "contacts_display": contacts_display,
             "created_at": int(course.created_at.timestamp() * 1000),
             "image": get_full_url(course.image),  # Asosiy rasm
             "video": (

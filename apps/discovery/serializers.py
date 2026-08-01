@@ -20,6 +20,7 @@ class DiscoveryCourseSerializer(serializers.ModelSerializer):
     author_role = serializers.CharField(source="author.role", read_only=True)
     author_id = serializers.SerializerMethodField()
     regions = serializers.StringRelatedField(many=True, read_only=True)
+    contacts_display = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
         model = Course
@@ -39,8 +40,20 @@ class DiscoveryCourseSerializer(serializers.ModelSerializer):
             "author_role",
             "author_id",
             "regions",
+            "contacts_display",
             "created_at",
         ]
+
+    def get_contacts_display(self, obj):
+        """
+        Kontaktlarni {type: value} formatida qaytaradi.
+        `contacts` — bu Course qatorida allaqachon yuklangan JSONField,
+        shuning uchun bu yerda qo'shimcha so'rov (N+1) yuzaga kelmaydi.
+        """
+        contacts_dict = {}
+        for contact in obj.contacts or []:
+            contacts_dict[contact["type"]] = contact["value"]
+        return contacts_dict
 
     def get_author_id(self, obj):
         """
