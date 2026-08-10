@@ -3,7 +3,6 @@ from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import AdminUserCreationForm, ReadOnlyPasswordHashField
-from django.core.exceptions import PermissionDenied
 from django.utils import timezone
 from django.utils.html import format_html
 from django.urls import reverse
@@ -103,54 +102,6 @@ class CustomUserAdmin(UserAdmin):
             },
         ),
     )
-
-    # ================================================================
-    #  XAVFSIZLIK: superuser bo'lmagan administrator uchun cheklovlar
-    #  Talab: administrator HAMMANI ko'radi, lekin FAQAT user email'ini
-    #  o'zgartira oladi. Boshqa hech narsani emas.
-    # ================================================================
-
-    # Superuser bo'lmagan admin uchun read-only qilinadigan maydonlar.
-    # ('email' bu ro'yxatda YO'Q — demak faqat shuni o'zgartira oladi.)
-    _NON_SUPERUSER_READONLY = (
-        "full_name",
-        "phone",
-        "role",
-        "is_verified",
-        "is_active",
-        "is_staff",
-        "is_superuser",
-        "groups",
-        "user_permissions",
-        "password",
-    )
-
-    def get_readonly_fields(self, request, obj=None):
-        ro = tuple(super().get_readonly_fields(request, obj))
-        if request.user.is_superuser:
-            return ro
-        # Oddiy administrator: email'dan boshqa hamma narsa read-only.
-        return tuple(dict.fromkeys(ro + self._NON_SUPERUSER_READONLY))
-
-    def has_add_permission(self, request):
-        # Yangi user qo'shishni faqat superuser qila oladi.
-        return request.user.is_superuser
-
-    def has_delete_permission(self, request, obj=None):
-        # User o'chirishni faqat superuser qila oladi.
-        return request.user.is_superuser
-
-    def has_change_permission(self, request, obj=None):
-        # Administrator SUPERUSER akkauntlarga umuman tegmasin (akkaunt egallash himoyasi).
-        if obj is not None and obj.is_superuser and not request.user.is_superuser:
-            return False
-        return super().has_change_permission(request, obj)
-
-    def user_change_password(self, request, id, form_url=""):
-        # Parol almashtirish sahifasi ham faqat superuser uchun.
-        if not request.user.is_superuser:
-            raise PermissionDenied
-        return super().user_change_password(request, id, form_url)
 
     # ================================================================
     #  Ko'rinish yordamchi metodlari
