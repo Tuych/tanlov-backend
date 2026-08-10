@@ -252,7 +252,10 @@ STORAGES = {
             "custom_domain": os.getenv("R2_PUBLIC_DOMAIN", "").replace("https://", ""),
             "file_overwrite": False,
             "object_parameters": {
-                "CacheControl": "max-age=86400",
+                # Fayl nomlari unikal (file_overwrite=False), shuning uchun
+                # immutable + 1 yil xavfsiz. Cloudflare edge va telefon brauzeri
+                # fayllarni deyarli doim keshdan oladi -> cold-fetch va timeout kamayadi.
+                "CacheControl": "public, max-age=31536000, immutable",
             },
         },
     },
