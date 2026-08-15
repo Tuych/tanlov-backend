@@ -64,7 +64,7 @@ s3 = boto3.client(
 s3.upload_file(local_path, os.environ["BACKUP_BUCKET_NAME"], key)
 print(f"  R2 ga yuklandi: {os.environ['BACKUP_BUCKET_NAME']}/{key}")
 PYEOF
-docker exec "$API_CONTAINER" rm -f "/tmp/$FILENAME"
+docker exec -u root "$API_CONTAINER" rm -f "/tmp/$FILENAME" || true
 
 # 3) Serverdagi eski (LOCAL_RETENTION_DAYS kundan oshgan) nusxalarni tozalash
 find "$LOCAL_BACKUP_DIR" -name "tanlov_*.sql.gz" -mtime +"$LOCAL_RETENTION_DAYS" -delete

@@ -61,7 +61,7 @@ s3.download_file(os.environ["BACKUP_BUCKET_NAME"], key, local_path)
 print("  R2 dan yuklab olindi.")
 PYEOF
     docker cp "$API_CONTAINER:/tmp/$FILE" "$LOCAL_PATH"
-    docker exec "$API_CONTAINER" rm -f "/tmp/$FILE"
+    docker exec -u root "$API_CONTAINER" rm -f "/tmp/$FILE" || true
 fi
 
 # 2) Ilovani vaqtincha to'xtatish (tiklash paytida yozishlar bo'lmasligi uchun)
