@@ -208,6 +208,7 @@ REST_FRAMEWORK = {
         "course_review": "5/minute",
         "course_favorite": "30/minute",
         "complaint_submit": "5/hour",  # Shikoyat yuborish uchun
+        "track_visit": "60/hour",  # Saytga tashrifni qayd etish (ping)
     },
 }
 

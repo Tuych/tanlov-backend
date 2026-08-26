@@ -22,6 +22,14 @@ class User(AbstractUser, TimeStampedModel):
     full_name = models.CharField(max_length=255, verbose_name="F.I.SH")
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.STUDENT)
     is_verified = models.BooleanField(default=False, help_text="Email tasdiqlanganmi?")
+    is_live = models.BooleanField(
+        _("Jonli"),
+        default=True,
+        help_text=(
+            "True = egasi o'zi ishlatayotgan jonli profil. "
+            "False = biz reklama uchun ochgan profil (qayta qo'ng'iroq kerak)."
+        ),
+    )
 
     objects = CustomUsermanager()
 

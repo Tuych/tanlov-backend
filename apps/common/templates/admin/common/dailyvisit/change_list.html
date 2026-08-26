@@ -1,0 +1,128 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block content %}
+{% with s=visitor_stats %}
+<div class="visitor-stats-wrap">
+
+  <style>
+    .visitor-stats-wrap { margin-bottom: 24px; }
+    .vs-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .vs-card {
+      background: var(--darkened-bg, #f8f8f8);
+      border: 1px solid var(--border-color, #e0e0e0);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .vs-card .vs-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--body-quiet-color, #666);
+      margin-bottom: 6px;
+    }
+    .vs-card .vs-value {
+      font-size: 30px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--body-fg, #222);
+    }
+    .vs-card.accent-today  { border-left: 4px solid #10b981; }
+    .vs-card.accent-yest   { border-left: 4px solid #6366f1; }
+    .vs-card.accent-avg    { border-left: 4px solid #a855f7; }
+    .vs-card.accent-total  { border-left: 4px solid #f59e0b; }
+
+    .vs-chart-box {
+      background: var(--darkened-bg, #f8f8f8);
+      border: 1px solid var(--border-color, #e0e0e0);
+      border-radius: 10px;
+      padding: 18px 18px 10px;
+      margin-bottom: 26px;
+    }
+    .vs-chart-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--body-quiet-color, #666);
+      margin-bottom: 16px;
+    }
+    .vs-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 200px;
+    }
+    .vs-bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      min-width: 0;
+    }
+    .vs-bar-val { font-size: 11px; color: var(--body-quiet-color, #666); margin-bottom: 4px; }
+    .vs-bar {
+      width: 100%;
+      max-width: 34px;
+      background: #6366f1;
+      border-radius: 5px 5px 0 0;
+      transition: opacity .15s;
+    }
+    .vs-bar:hover { opacity: .8; }
+    .vs-bar-col.today .vs-bar { background: #10b981; }
+    .vs-bar-date {
+      font-size: 10px;
+      color: var(--body-quiet-color, #888);
+      margin-top: 6px;
+      white-space: nowrap;
+    }
+    .vs-bar-col.today .vs-bar-date { font-weight: 700; color: #10b981; }
+  </style>
+
+  <div class="vs-cards">
+    <div class="vs-card accent-today">
+      <div class="vs-label">{% trans "Bugun (jonli)" %}</div>
+      <div class="vs-value">{{ s.today }}</div>
+    </div>
+    <div class="vs-card accent-yest">
+      <div class="vs-label">{% trans "Kecha" %}</div>
+      <div class="vs-value">{{ s.yesterday }}</div>
+    </div>
+    <div class="vs-card accent-avg">
+      <div class="vs-label">{% trans "7 kunlik o'rtacha" %}</div>
+      <div class="vs-value">{{ s.avg_7 }}</div>
+    </div>
+    <div class="vs-card accent-avg">
+      <div class="vs-label">{% trans "30 kunlik o'rtacha" %}</div>
+      <div class="vs-value">{{ s.avg_30 }}</div>
+    </div>
+    <div class="vs-card accent-total">
+      <div class="vs-label">{% trans "Jami tashrif" %}</div>
+      <div class="vs-value">{{ s.total_all_time }}</div>
+    </div>
+  </div>
+
+  <div class="vs-chart-box">
+    <div class="vs-chart-title">{% trans "Oxirgi 14 kunlik tashriflar" %}</div>
+    <div class="vs-chart">
+      {% for p in s.series %}
+        <div class="vs-bar-col{% if p.is_today %} today{% endif %}"
+             title="{{ p.date }}: {{ p.count }}">
+          <div class="vs-bar-val">{{ p.count }}</div>
+          <div class="vs-bar" style="height: {{ p.height_pct }}%;"></div>
+          <div class="vs-bar-date">{{ p.date|date:"d.m" }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+</div>
+{% endwith %}
+
+{{ block.super }}
+{% endblock %}

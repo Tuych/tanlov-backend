@@ -54,9 +54,9 @@ class CustomUserAdmin(UserAdmin):
     model = User
 
     # --- Ro'yxat ko'rinishi (siz so'ragan ustunlar) ---
-    list_display = ("id", "get_full_name_link", "email", "phone", "role")
+    list_display = ("id", "get_full_name_link", "email", "phone", "role", "is_live_status")
     list_display_links = ("id",)
-    list_filter = ("role", "is_staff", "is_superuser", "is_active")
+    list_filter = ("is_live", "role", "is_staff", "is_superuser", "is_active")
     search_fields = ("full_name", "email")
     ordering = ("-created_at",)
 
@@ -72,7 +72,7 @@ class CustomUserAdmin(UserAdmin):
         ("Kirish ma'lumotlari", {"fields": ("email", "password")}),
         (
             "Shaxsiy ma'lumotlar",
-            {"fields": ("full_name", "phone", "role", "is_verified")},
+            {"fields": ("full_name", "phone", "role", "is_verified", "is_live")},
         ),
         (
             "Ruxsatlar (Permissions)",
@@ -106,6 +106,21 @@ class CustomUserAdmin(UserAdmin):
     # ================================================================
     #  Ko'rinish yordamchi metodlari
     # ================================================================
+
+    @admin.display(description="Status", ordering="is_live")
+    def is_live_status(self, obj):
+        """Ro'yxat sahifasida rangli status matni (galochka emas)."""
+        if obj.is_live:
+            text, bg, color = "Jonli", "#e6f4ea", "#137333"
+        else:
+            text, bg, color = "Biz qo'shgan", "#fce8e6", "#c5221f"
+        return format_html(
+            '<span style="background:{}; color:{}; padding:2px 10px; '
+            'border-radius:10px; font-weight:600; white-space:nowrap;">{}</span>',
+            bg,
+            color,
+            text,
+        )
 
     @admin.display(description="F.I.SH", ordering="full_name")
     def get_full_name_link(self, obj):

@@ -46,6 +46,28 @@ class BaseDocument(TimeStampedModel):
         abstract = True
 
 
+class DailyVisit(models.Model):
+    """
+    Har kunlik tashriflar sonining doimiy (durable) arxivi.
+
+    Real hisoblash Redis'da boradi (tez, DB'ga yuklama tushirmaydi). Har kecha
+    Celery task kechagi yakuniy sonni shu yerga ko'chiradi. Shu tufayli Redis
+    tozalansa/qulasa ham tarixiy statistika yo'qolmaydi va "oxirgi 7 kunlik
+    o'rtacha" har doim ishonchli hisoblanadi.
+    """
+
+    date = models.DateField(_("Sana"), unique=True, db_index=True)
+    count = models.PositiveIntegerField(_("Tashriflar soni"), default=0)
+
+    def __str__(self):
+        return f"{self.date}: {self.count}"
+
+    class Meta:
+        ordering = ["-date"]
+        verbose_name = _("Kunlik tashrif")
+        verbose_name_plural = _("Kunlik tashriflar")
+
+
 class Region(models.Model):
     """
     Viloyatlar

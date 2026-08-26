@@ -31,4 +31,9 @@ app.conf.beat_schedule = {
         "task": "apps.centers.tasks.delete_expired_invite_codes_task",
         "schedule": crontab(hour=4, minute=0),  # Har kuni tunda soat 04:00 da ishlaydi
     },
+    # 3. Kunlik tashriflarni DB ga ko'chirish + 7 kunlik o'rtachani yangilash
+    "aggregate-daily-visits-every-night": {
+        "task": "apps.common.tasks.aggregate_daily_visits_task",
+        "schedule": crontab(hour=0, minute=10),  # Har kuni 00:10 (UTC) da
+    },
 }
